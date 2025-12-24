@@ -1,0 +1,238 @@
+# Backend Context Prompt – Worklynx API
+## Backend Service menggunakan FastAPI & PostgreSQL
+
+---
+
+## 1. Tujuan Backend
+Backend ini berfungsi sebagai **API utama** untuk aplikasi **Worklynx**, melayani:
+- Authentication & Authorization (Google SSO)
+- Work Management (project, task, kanban, calendar)
+- Data Management (NAS integration – metadata)
+- Catalog Management (material & supplier)
+- Sinkronisasi dengan Google Calendar
+- Konsumsi oleh Frontend Next.js (TypeScript)
+
+Backend **tidak menggunakan Strapi**, seluruh data akan dikelola langsung melalui PostgreSQL berdasarkan DDL yang disediakan.
+
+---
+
+## 2. Teknologi & Stack
+
+### Core Stack
+- **Framework**: FastAPI (versi terbaru)
+- **Language**: Python 3.11+
+- **Database**: PostgreSQL
+- **ORM**: SQLAlchemy 2.0 (async)
+- **Migration**: Alembic
+- **Validation**: Pydantic v2
+- **Auth**:
+  - Google OAuth 2.0
+  - JWT (Access & Refresh Token)
+- **File Storage**:
+  - NAS (SMB / S3-compatible)
+- **Async Server**: Uvicorn
+
+---
+
+## 3. Arsitektur Backend
+Next.js FE
+↓
+FastAPI (Auth, API, Business Logic)
+↓
+PostgreSQL (Primary Data)
+↓
+NAS (File Storage)
+
+---
+
+## 4. Database
+- Database schema **mengikuti DDL yang dilampirkan**
+- Backend **HARUS menyesuaikan model ORM dengan DDL**
+- Tidak mengubah struktur tabel kecuali diminta
+
+---
+
+## 5. Struktur Folder Backend
+backend/
+├── app/
+│ ├── main.py
+│ ├── core/
+│ │ ├── config.py
+│ │ ├── security.py
+│ │ ├── database.py
+│ │ └── logging.py
+│ ├── models/
+│ │ └── (ORM models based on DDL)
+│ ├── schemas/
+│ │ └── (Pydantic schemas)
+│ ├── api/
+│ │ ├── deps.py
+│ │ ├── auth/
+│ │ │ ├── router.py
+│ │ │ └── google.py
+│ │ ├── users/
+│ │ ├── projects/
+│ │ ├── tasks/
+│ │ ├── kanban/
+│ │ ├── calendar/
+│ │ ├── catalog/
+│ │ └── files/
+│ ├── services/
+│ │ ├── auth_service.py
+│ │ ├── google_calendar_service.py
+│ │ ├── nas_service.py
+│ │ └── catalog_service.py
+│ ├── utils/
+│ └── tests/
+├── alembic/
+├── requirements.txt
+├── .env
+└── README.md
+
+
+---
+
+## 6. Authentication & Authorization
+
+### 6.1 Google SSO Flow
+1. Frontend login menggunakan Google OAuth
+2. FE mengirim `id_token` ke backend
+3. Backend:
+   - Verify token ke Google
+   - Create / update user di database
+   - Generate JWT (access + refresh)
+4. Backend return JWT ke FE
+
+---
+
+### 6.2 JWT
+- Access token: short-lived
+- Refresh token: long-lived
+- Token berisi:
+  - user_id
+  - email
+  - role
+  - permissions
+
+---
+
+## 7. Modul API
+
+### 7.1 User
+- Login (Google SSO)
+- Get profile
+- Update profile
+- Role-based access
+
+---
+
+### 7.2 Work Management
+- Project CRUD
+- Task CRUD
+- Assignment user
+- Status & priority
+- Kanban board (status-based grouping)
+
+---
+
+### 7.3 Calendar
+- Internal calendar
+- Sync dengan Google Calendar
+- Create / update / delete event
+
+---
+
+### 7.4 Data Management (NAS)
+- Upload file
+- Download file
+- List folder & file
+- File metadata disimpan di PostgreSQL
+- Akses berbasis role & ownership
+
+---
+
+### 7.5 Catalog Management
+- Material CRUD
+- Supplier CRUD
+- Relasi material ↔ supplier
+- Search, filter, pagination
+
+---
+
+## 8. API Standard
+- RESTful API
+- JSON response
+- Pagination:
+```json
+{
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 100
+  }
+}
+
+9. Error Handling
+Standard HTTP status
+
+Error response:
+{
+  "error": true,
+  "message": "Unauthorized",
+  "code": "AUTH_401"
+}
+
+10. Security Best Practice
+Input validation (Pydantic)
+
+SQL Injection protection (ORM)
+
+CORS configuration
+
+Rate limiting (optional)
+
+Role-based authorization
+
+11. Integration Notes
+Google Calendar API
+
+NAS (local / S3-compatible)
+
+Semua credential disimpan di .env
+
+12. Development Rules
+Async-first
+
+Clean architecture
+
+Single responsibility
+
+Modular router
+
+Type hint wajib
+
+13. Output yang Diharapkan
+Backend ini harus menghasilkan:
+
+API siap produksi
+
+Dokumentasi Swagger otomatis
+
+Mudah di-maintain
+
+Mudah dikembangkan
+
+14. Input Tambahan
+DDL PostgreSQL akan dilampirkan
+
+Backend harus generate ORM model dari DDL
+
+Endpoint disesuaikan dengan struktur FE
+
+15. Catatan Penting
+Jangan gunakan framework selain FastAPI
+
+Jangan gunakan Strapi
+
+Fokus pada scalability & maintainability

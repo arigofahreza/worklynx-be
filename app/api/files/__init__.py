@@ -1,0 +1,4 @@
+"""Files package initialization"""
+from app.api.files.router import router
+
+__all__ = ["router"]
